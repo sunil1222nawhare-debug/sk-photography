@@ -1,0 +1,6 @@
+{
+  "name": "SK Photography",
+  "description": "Luxury photography studio showcase, service galleries, album sheet pricing, and booking enquiry app for SK Photography by Sunil Nawhare.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">SK Photography</string>
+    <string name="brand_wordmark">SK PHOTOGRAPHY</string>
+    <string name="brand_tagline">Luxury Wedding, Album &amp; Editorial Studio</string>
+    <string name="owner_name">Sunil Nawhare</string>
+    <string name="owner_role">Founder &amp; Lead Photographer</string>
+    <string name="owner_mobile">9359827107</string>
+    <string name="owner_email">sunil.1222nawhare@gmail.com</string>
+    <string name="album_price_rate">₹600</string>
+    <string name="album_price_unit">per sheet</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_booking">Book</string>
+    <string name="nav_contact">Studio</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_view_gallery">View Gallery</string>
+    <string name="action_book_now">Enquiry / Book Now</string>
+    <string name="action_whatsapp">WhatsApp</string>
+    <string name="action_call_now">Call Studio</string>
+    <string name="action_email_us">Email</string>
+    <string name="action_open_maps">Open in Google Maps</string>
+    <string name="action_edit_address">Update Studio Address</string>
+    <string name="action_submit_enquiry">Submit Booking Enquiry</string>
+    <string name="action_add_photo">Add Cloud Photo</string>
+    <string name="cd_sk_logo">SK Photography studio logo with camera shutter emblem</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="error_signin_missing_config">Google Sign-In configuration missing. Please verify Firebase setup.</string>
+</resources>

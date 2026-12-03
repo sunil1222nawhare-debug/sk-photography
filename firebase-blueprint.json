@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "Enquiry": {
+      "title": "Booking & Album Enquiry",
+      "description": "Customer photography session or album printing booking enquiry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this enquiry record."
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Full name of the customer."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Customer contact mobile number."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional customer email address."
+        },
+        "serviceCategory": {
+          "type": "string",
+          "description": "Selected photography service or album printing option."
+        },
+        "eventDate": {
+          "type": "string",
+          "description": "Preferred event or shoot date."
+        },
+        "albumSheets": {
+          "type": "integer",
+          "description": "Optional requested number of album sheets (Rs. 600 per sheet)."
+        },
+        "estimatedAmountInr": {
+          "type": "integer",
+          "description": "Estimated album printing cost in INR (0 when quote on request)."
+        },
+        "message": {
+          "type": "string",
+          "description": "Additional enquiry notes or project details."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "CONFIRMED", "CANCELLED"],
+          "description": "Current status of the booking enquiry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when enquiry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when enquiry was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "phone",
+        "serviceCategory",
+        "estimatedAmountInr",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryItem": {
+      "title": "Cloud Gallery Photo",
+      "description": "Custom studio portfolio or album photo managed in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this gallery item."
+        },
+        "title": {
+          "type": "string",
+          "description": "Photo title or album spread label."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "NT Album",
+            "Karizma Album",
+            "Album Design",
+            "Portfolio",
+            "Modeling",
+            "Parties",
+            "Wedding",
+            "Pre-Wedding"
+          ],
+          "description": "Service gallery category."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "HTTPS URL of the studio photo."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional descriptive caption."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when item was added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when item was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "imageUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioSetting": {
+      "title": "Studio Location Setting",
+      "description": "Customizable studio address and Google Maps location metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated user UID owning this studio configuration."
+        },
+        "addressLine": {
+          "type": "string",
+          "description": "Street address of SK Photography studio."
+        },
+        "city": {
+          "type": "string",
+          "description": "City and postal code of studio."
+        },
+        "mapsQuery": {
+          "type": "string",
+          "description": "Google Maps search query or address string."
+        },
+        "studioHours": {
+          "type": "string",
+          "description": "Optional business hours label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "addressLine",
+        "city",
+        "mapsQuery",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "User-scoped booking and album sheet enquiries."
+    },
+    "/users/{userId}/gallery_items/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "User-scoped cloud gallery showcase photos."
+    },
+    "/users/{userId}/studio_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StudioSetting" },
+      "description": "User-scoped customizable studio address and Google Maps settings."
+    }
+  }
+}

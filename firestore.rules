@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitive helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Helper: Booking & Album Enquiry
+    function isValidEnquiry(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.serviceCategory is string && data.serviceCategory.size() >= 2 && data.serviceCategory.size() <= 60 &&
+             (!('eventDate' in data) || (data.eventDate is string && data.eventDate.size() <= 40)) &&
+             (!('albumSheets' in data) || (data.albumSheets is int && data.albumSheets >= 0 && data.albumSheets <= 500)) &&
+             data.estimatedAmountInr is int && data.estimatedAmountInr >= 0 && data.estimatedAmountInr <= 5000000 &&
+             (!('message' in data) || (data.message is string && data.message.size() <= 1000)) &&
+             data.status in ['PENDING', 'CONFIRMED', 'CANCELLED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation Helper: Cloud Gallery Photo
+    function isValidGalleryItem(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.category in [
+               'NT Album',
+               'Karizma Album',
+               'Album Design',
+               'Portfolio',
+               'Modeling',
+               'Parties',
+               'Wedding',
+               'Pre-Wedding'
+             ] &&
+             data.imageUrl is string && data.imageUrl.size() >= 10 && data.imageUrl.size() <= 600 &&
+             data.imageUrl.matches('^https?://.*') &&
+             (!('caption' in data) || (data.caption is string && data.caption.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation Helper: Studio Location Setting
+    function isValidStudioSetting(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.addressLine is string && data.addressLine.size() >= 2 && data.addressLine.size() <= 250 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+             data.mapsQuery is string && data.mapsQuery.size() >= 2 && data.mapsQuery.size() <= 300 &&
+             (!('studioHours' in data) || (data.studioHours is string && data.studioHours.size() <= 100)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // User-scoped Booking & Album Enquiries
+    match /users/{userId}/enquiries/{enquiryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(enquiryId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(enquiryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'customerName', 'phone', 'serviceCategory',
+                         'estimatedAmountInr', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'customerName', 'phone', 'email', 'serviceCategory',
+                         'eventDate', 'albumSheets', 'estimatedAmountInr', 'message',
+                         'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().status == 'PENDING' &&
+                       isValidEnquiry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(enquiryId) &&
+                       isValidEnquiry(incoming()) &&
+                       isOwner(userId) &&
+                       existing().status != 'CANCELLED' &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Update enquiry notes, event date, or album sheet count
+                         (incoming().status == existing().status &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'eventDate', 'albumSheets', 'estimatedAmountInr', 'message', 'updatedAt'
+                          ])) ||
+                         // Action 2: Cancel enquiry (terminal state)
+                         (incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(enquiryId);
+    }
+
+    // User-scoped Cloud Gallery Items
+    match /users/{userId}/gallery_items/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(itemId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'category', 'imageUrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'category', 'imageUrl', 'caption', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGalleryItem(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(itemId) &&
+                       isValidGalleryItem(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Edit gallery item details
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'category', 'imageUrl', 'caption', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    // User-scoped Studio Location / Maps Configuration
+    match /users/{userId}/studio_settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'addressLine', 'city', 'mapsQuery', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'addressLine', 'city', 'mapsQuery', 'studioHours', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStudioSetting(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(settingId) &&
+                       isValidStudioSetting(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update studio address and map query
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'addressLine', 'city', 'mapsQuery', 'studioHours', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+  }
+}
